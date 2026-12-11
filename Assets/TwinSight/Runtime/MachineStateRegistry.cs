@@ -20,6 +20,7 @@ namespace TwinSight
             public float actualRollerRpm;
             public float gripPercent;
             public int finishedSheets;
+            public int outOfSpecSheets;
             public string loadedMaterial;
             public float materialThicknessMm;
             public float recommendedGripMinPercent;
@@ -27,6 +28,7 @@ namespace TwinSight
             public float recommendedRpmMin;
             public float recommendedRpmMax;
             public bool speedOutsideRecommendedRange;
+            public bool gripOutsideRecommendedRange;
             public bool cableConnected;
             public bool sheetJammed;
             public bool beltSlipping;
@@ -57,6 +59,7 @@ namespace TwinSight
                 actualRollerRpm = machine ? machine.DrivenRpm : 0f,
                 gripPercent = machine ? machine.GripSetting01 * 100f : 0f,
                 finishedSheets = machine ? machine.FinishedSheetCount : 0,
+                outOfSpecSheets = machine ? machine.OutOfSpecSheetCount : 0,
                 loadedMaterial = material ? material.displayName : "unknown",
                 materialThicknessMm = material ? material.thicknessMm : 0f,
                 recommendedGripMinPercent = material ? material.recommendedGripMin * 100f : 0f,
@@ -64,6 +67,7 @@ namespace TwinSight
                 recommendedRpmMin = material ? material.recommendedRpmMin : 0f,
                 recommendedRpmMax = material ? material.recommendedRpmMax : 0f,
                 speedOutsideRecommendedRange = machine && machine.SpeedOutsideRecommendedRange,
+                gripOutsideRecommendedRange = machine && machine.GripOutsideRecommendedRange,
                 cableConnected = !faults || faults.CableConnected,
                 sheetJammed = faults && faults.SheetJammed,
                 beltSlipping = faults && faults.BeltSlipping,

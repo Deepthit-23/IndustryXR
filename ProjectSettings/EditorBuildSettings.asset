@@ -9,5 +9,6 @@ EditorBuildSettings:
     path: Assets/TwinSight/Scenes/BulankotronLab.unity
     guid: 469e8a195173a974cb55083ec6442faa
   m_configObjects:
+    com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.xr.management.loader_settings: {fileID: 11400000, guid: 82a0fddc683d6c048bdd0155dd0af965, type: 2}
     com.unity.xr.openxr.settings4: {fileID: 11400000, guid: 42c5a7d38cd2f094aab4471f2d46e7ce, type: 2}

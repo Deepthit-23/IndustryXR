@@ -8,7 +8,7 @@ namespace TwinSight
 {
     public sealed class QuestVoiceInput : MonoBehaviour
     {
-        public GroqAssistantController assistant;
+        public AgnesAssistantController assistant;
         public int sampleRate = 16000;
         public int maximumSeconds = 15;
         AudioClip recording;
@@ -18,7 +18,7 @@ namespace TwinSight
 
         void Update()
         {
-            if (Keyboard.current != null && Keyboard.current.vKey.wasPressedThisFrame) ToggleRecording();
+            if (Keyboard.current != null && Keyboard.current.vKey.wasPressedThisFrame && !DesktopExperience.IsTyping) ToggleRecording();
             if (recordingNow && recording && Microphone.GetPosition(null) >= recording.samples - 128) StopAndSubmit();
         }
 

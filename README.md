@@ -25,8 +25,12 @@ An interactive **Unity XR (Meta Quest / OpenXR + Desktop)** industrial digital-t
   - Built on **Unity `6000.6.8f1`**, **OpenXR (`1.18.0`)**, **XR Interaction Toolkit (`3.6.1`)**, **XR Hands (`1.9.0`)**, and **Meta XR SDK Core (`205.0.0`)**.
   - Headset-independent hand-input bridges (`HandInteractionBridge`, `QuestHandInteractionDriver`) supporting thumb+index pinch interactions, controller thumbsticks, and desktop mouse/keyboard inspection.
 
-- **Live Telemetry AI Voice & Text Assistant (`GroqAssistantController`, `QuestVoiceInput`)**
-  - Captures voice via microphone (`16 kHz` WAV) on Quest or desktop, injects a structured live machine-state snapshot (`MachineStateRegistry`), and communicates with a Cloudflare Worker proxy (`https://twinsight-groq-proxy.vrsimsheet.workers.dev`) so API keys are never stored in Unity or the APK.
+- **Agnes AI Maintenance Trainer (`AgnesAssistantController`, `server/agnes-proxy`)**
+  - Answers voice and text questions with `agnes-2.5-flash`, grounded in a live machine-state snapshot (`MachineStateRegistry`).
+  - Uses Agnes tool calling to highlight the component it is talking about on the 3D machine.
+  - Coaches the trainee after each scored fault exercise. The score comes from fixed rules, not from the AI.
+  - Calls Agnes through a Cloudflare Worker, so the API key is never stored in Unity or the APK. Setup: [server/agnes-proxy/README.md](server/agnes-proxy/README.md).
+  - Speech-to-text uses a separate Groq-based service, because Agnes does not list a speech model. The same service is a labelled backup until the Agnes proxy URL is set.
   - Includes a world-space / desktop assistant UI with text input (`ASK`) and text-to-speech (`QuestTextToSpeech`).
 
 ---
@@ -80,7 +84,7 @@ Assets/
 │   ├── Materials/        # Machine, snap-zone, and environment materials
 │   ├── Models/           # Bulankotron FBX model
 │   ├── Prefabs/          # BulankotronInteractive prefab
-│   ├── Runtime/          # Simulation, fault controller, XR/hand bridges, voice & Groq AI assistant
+│   ├── Runtime/          # Simulation, fault controller, XR/hand bridges, voice & Agnes AI trainer
 │   └── Scenes/           # BulankotronLab.unity
 ├── XR/                   # OpenXR & XR General Settings
 ├── XRI/                  # XR Interaction Toolkit settings

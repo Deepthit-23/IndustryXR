@@ -1,0 +1,8 @@
+name = "twinsight-agnes-proxy"
+main = "src/index.js"
+compatibility_date = "2026-06-01"
+
+[vars]
+AGNES_MODEL = "agnes-2.5-flash"
+
+# The key is a secret, never a var: npx wrangler secret put AGNES_API_KEY

@@ -36,14 +36,18 @@ namespace TwinSight
         float outputLength;
         float processPhase;
 
+        public event System.Action StartBlockedByFault;
+
         public float CurrentRpm { get; private set; }
         public bool MainPowerOn { get; private set; }
         public bool RunRequested { get; private set; }
         public float GripSetting01 { get; private set; }
         public int FinishedSheetCount { get; private set; }
+        public int OutOfSpecSheetCount { get; private set; }
         public float DrivenRpm => CurrentRpm * PulleyRatio * (faults ? faults.RollerSpeedMultiplier : 1f);
         public float RequestedRpm => operatingRpm;
         public bool SpeedOutsideRecommendedRange => loadedMaterial && (operatingRpm < loadedMaterial.recommendedRpmMin || operatingRpm > loadedMaterial.recommendedRpmMax);
+        public bool GripOutsideRecommendedRange => loadedMaterial && (GripSetting01 < loadedMaterial.recommendedGripMin || GripSetting01 > loadedMaterial.recommendedGripMax);
         public string State
         {
             get
@@ -86,7 +90,12 @@ namespace TwinSight
             if (!MainPowerOn) { LastAction = "Start rejected: switch the cabinet power lever ON first."; return; }
             float requiredGrip = loadedMaterial ? loadedMaterial.recommendedGripMin : .18f;
             if (GripSetting01 < requiredGrip) { LastAction = "Start rejected: increase loading grip for the installed material."; return; }
-            if (faults && faults.BlocksStart) { LastAction = "Start command received, but the drive did not energize. Diagnose the control circuit."; return; }
+            if (faults && faults.BlocksStart)
+            {
+                LastAction = "Start command received, but the drive did not energize. Diagnose the control circuit.";
+                StartBlockedByFault?.Invoke();
+                return;
+            }
             RunRequested = true;
             LastAction = "START / STOP pressed. Motor, belt, rollers and sheet feed are accelerating.";
         }
@@ -110,6 +119,30 @@ namespace TwinSight
         {
             loadedMaterial = profile;
             LastAction = profile ? profile.displayName + " stock loaded. Adjust grip and line RPM for this material." : "No sheet material is loaded.";
+        }
+
+        // Changing the coil releases the grip, so the operator must set it again.
+        public bool TryChangeMaterial(SheetMaterialProfile profile)
+        {
+            if (!profile) return false;
+            if (RunRequested || CurrentRpm > 1f) { LastAction = "Material change rejected: stop the machine and wait for 0 RPM."; return false; }
+            if (faults && faults.SheetJammed) { LastAction = "Material change rejected: clear the jammed sheet first."; return false; }
+            GripSetting01 = 0f;
+            outputLength = 0f;
+            SetLoadedMaterial(profile);
+            ApplySheetColor(profile.sheetColor);
+            LastAction = profile.displayName + " loaded and grip released. Set grip to " + Mathf.RoundToInt(profile.recommendedGripMin * 100f) + "–" + Mathf.RoundToInt(profile.recommendedGripMax * 100f)
+                + "% and speed to " + profile.recommendedRpmMin.ToString("F0") + "–" + profile.recommendedRpmMax.ToString("F0") + " RPM.";
+            return true;
+        }
+
+        void ApplySheetColor(Color color)
+        {
+            if (!sheetMaterial) return;
+            // A new instance keeps the shared asset and already finished sheets unchanged.
+            sheetMaterial = new Material(sheetMaterial) { color = color };
+            if (outputSheet) outputSheet.GetComponent<Renderer>().sharedMaterial = sheetMaterial;
+            if (faults && faults.jammedSheetRepair) faults.jammedSheetRepair.GetComponent<Renderer>().sharedMaterial = sheetMaterial;
         }
 
         public void TurnLoadingHandwheel(float degrees)
@@ -197,7 +230,14 @@ namespace TwinSight
                 if (Application.isPlaying) Destroy(finishedSheets[0]); else DestroyImmediate(finishedSheets[0]);
                 finishedSheets.RemoveAt(0);
             }
-            LastAction = "A straightened sheet was delivered into the output box. Total: " + FinishedSheetCount + ".";
+            bool badGrip = GripOutsideRecommendedRange, badSpeed = SpeedOutsideRecommendedRange;
+            if (badGrip || badSpeed)
+            {
+                OutOfSpecSheetCount++;
+                LastAction = "Sheet " + FinishedSheetCount + " is out of spec: " + (badGrip && badSpeed ? "grip and speed are" : badGrip ? "grip is" : "speed is")
+                    + " outside the range for " + loadedMaterial.displayName + ".";
+            }
+            else LastAction = "A straightened sheet was delivered into the output box. Total: " + FinishedSheetCount + ".";
         }
 
         void Update() { Advance(Time.deltaTime); }

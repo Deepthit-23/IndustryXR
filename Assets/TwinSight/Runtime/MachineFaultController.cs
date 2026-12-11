@@ -27,6 +27,10 @@ namespace TwinSight
         Quaternion beltHomeRotation;
         Quaternion disc2HomeRotation;
 
+        public event System.Action<int> FaultTriggered;
+        public event System.Action UnsafeRepairAttempted;
+        public event System.Action FaultRepaired;
+
         public FaultScenario ActiveFault { get; private set; }
         public bool CableConnected => ActiveFault != FaultScenario.Fault1 || cableRepaired;
         public bool SheetJammed => ActiveFault == FaultScenario.Fault2 && jamEngaged;
@@ -131,6 +135,7 @@ namespace TwinSight
             beltRepair?.SetFaultActive(ActiveFault == FaultScenario.Fault3);
             if (ActiveFault == FaultScenario.Fault3) beltRepair?.ResetForFault();
             if (machine) machine.SetInteractionMessage("Fault " + slot + " armed. Operate the machine, observe the symptom, then ask the assistant what physical action to perform.");
+            FaultTriggered?.Invoke((int)ActiveFault);
         }
 
         public void Advance(float seconds)
@@ -174,6 +179,7 @@ namespace TwinSight
         {
             if (SafeForHands) return true;
             if (machine) machine.SetInteractionMessage("Repair blocked: press START / STOP, wait for 0 RPM, then isolate cabinet power with the yellow lever.");
+            UnsafeRepairAttempted?.Invoke();
             return false;
         }
 
@@ -187,6 +193,7 @@ namespace TwinSight
             looseCable?.GetComponent<CableRepairPart>()?.SetFaultActive(false);
             ApplyCableVisuals();
             if (machine) machine.SetInteractionMessage("Control cable snapped into the socket. Continuity is restored; re-energize and test the machine.");
+            FaultRepaired?.Invoke();
             return true;
         }
 
@@ -197,6 +204,7 @@ namespace TwinSight
             ActiveFault = FaultScenario.None;
             jammedSheetRepair?.ShowJammed(false);
             if (machine) machine.SetInteractionMessage("Jammed sheet aligned and removed from the roller path. Re-energize and test the feed.");
+            FaultRepaired?.Invoke();
             return true;
         }
 
@@ -206,6 +214,7 @@ namespace TwinSight
             ActiveFault = FaultScenario.None;
             beltRepair?.SetFaultActive(false);
             if (machine) machine.SetInteractionMessage("Drive belt seated on both pulleys. Re-energize and verify that driven-pulley RPM follows the motor.");
+            FaultRepaired?.Invoke();
             return true;
         }
 

@@ -14,6 +14,7 @@ namespace TwinSight
         public float recommendedRpmMax = 55f;
         public float maximumRpm = 70f;
         public float feedScale = 1f;
+        public Color sheetColor = new Color(.47f, .62f, .7f);
         [TextArea] public string notes;
     }
 }

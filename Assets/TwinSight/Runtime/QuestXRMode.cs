@@ -67,6 +67,9 @@ namespace TwinSight
             head = InputDevices.GetDeviceAtXRNode(XRNode.Head);
             leftController = InputDevices.GetDeviceAtXRNode(XRNode.LeftHand);
             rightController = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
+            var controllers = gameObject.AddComponent<QuestControllerInteractionDriver>();
+            controllers.xrOrigin = originRoot;
+            controllers.hands = GetComponent<QuestHandInteractionDriver>();
             PlaceCanvasInWorld();
             SetupAssistantPopup();
         }

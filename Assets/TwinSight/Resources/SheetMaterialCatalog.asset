@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 83a86846f1f54c09aa16aa6d9c1d8b13, type: 3}
+  m_Name: SheetMaterialCatalog
+  m_EditorClassIdentifier: 
+  profiles:
+  - {fileID: 11400000, guid: d1f6705fca4098441874db95c88123e4, type: 2}
+  - {fileID: 11400000, guid: 12017952357085f4f9c3be096ccf637d, type: 2}
+  - {fileID: 11400000, guid: afa5715bffebf2840b5d9ad4bc126018, type: 2}

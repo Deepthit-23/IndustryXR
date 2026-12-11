@@ -54,3 +54,9 @@ sysinfo.txt
 *.zip
 *.zip.meta
 crashlytics-build.properties
+
+# Agnes proxy secrets and local state
+.dev.vars*
+.wrangler/
+.vercel/
+node_modules/

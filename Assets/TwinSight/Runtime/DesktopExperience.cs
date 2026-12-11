@@ -9,7 +9,7 @@ namespace TwinSight
     public sealed class DesktopExperience : MonoBehaviour
     {
         public MachineSimulation machine;
-        public GroqAssistantController assistant;
+        public AgnesAssistantController assistant;
         public Camera viewCamera;
         public Vector3 orbitTarget = new Vector3(0, 1, 0);
         public Text stateText, actualText, productionText, actionText, partTitle, partDescription, partStatus, partAssembly, interactionText;
@@ -18,6 +18,17 @@ namespace TwinSight
         MachineInteractable activeInteraction;
         Vector2 lastPointer;
         bool xrMode;
+
+        // True while a text box has focus, so letter shortcuts do not fire mid-sentence.
+        public static bool IsTyping
+        {
+            get
+            {
+                var focused = EventSystem.current ? EventSystem.current.currentSelectedGameObject : null;
+                var input = focused ? focused.GetComponent<InputField>() : null;
+                return input && input.isFocused;
+            }
+        }
 
         void Start()
         {
@@ -87,7 +98,7 @@ namespace TwinSight
                     activeInteraction = null;
                 }
             }
-            if (Keyboard.current != null && Keyboard.current.fKey.wasPressedThisFrame) ResetView();
+            if (Keyboard.current != null && Keyboard.current.fKey.wasPressedThisFrame && !IsTyping) ResetView();
             PlaceCamera();
             Refresh();
             RefreshInteractionHint();
@@ -118,14 +129,19 @@ namespace TwinSight
             stateText.text = machine.State;
             stateText.color = machine.RunRequested ? new Color(.35f, .94f, .72f) : new Color(.8f, .86f, .94f);
             actualText.text = machine.CurrentRpm.ToString("F1") + " <size=18>RPM</size>";
-            string material = machine.loadedMaterial ? machine.loadedMaterial.displayName.ToUpperInvariant() : "UNKNOWN MATERIAL";
-            productionText.text = "GRIP " + Mathf.RoundToInt(machine.GripSetting01 * 100f) + "%  ·  TARGET " + machine.RequestedRpm.ToString("F0") + " RPM  ·  SHEETS " + machine.FinishedSheetCount + "\n" + material;
+            var profile = machine.loadedMaterial;
+            string material = profile
+                ? profile.displayName.ToUpperInvariant() + "  ·  USE " + Mathf.RoundToInt(profile.recommendedGripMin * 100f) + "–" + Mathf.RoundToInt(profile.recommendedGripMax * 100f) + "%, "
+                    + profile.recommendedRpmMin.ToString("F0") + "–" + profile.recommendedRpmMax.ToString("F0") + " RPM"
+                : "UNKNOWN MATERIAL";
+            string rejected = machine.OutOfSpecSheetCount > 0 ? " (" + machine.OutOfSpecSheetCount + " BAD)" : "";
+            productionText.text = "GRIP " + Mathf.RoundToInt(machine.GripSetting01 * 100f) + "%  ·  TARGET " + machine.RequestedRpm.ToString("F0") + " RPM  ·  SHEETS " + machine.FinishedSheetCount + rejected + "\n" + material;
             actionText.text = machine.LastAction;
             partTitle.text = selected ? selected.partName : "Operate the machine";
             partAssembly.text = selected ? selected.assembly.ToUpperInvariant() : "PHYSICAL CONTROL WORKFLOW";
             partDescription.text = selected ? selected.description : "Set cabinet power, adjust material grip and line RPM, then operate the physical red START / STOP button.";
             partStatus.text = selected ? selected.LiveStatus(machine) : xrMode
-                ? "Index fingertip: press buttons\nThumb + index: grab / rotate\nX: open / send AI voice · Y: close AI"
+                ? "Fingertip: press · Pinch: grab / rotate\nController: touch + trigger\nX: open / send AI voice · Y: close AI"
                 : "Red button: start / stop\nRPM knob: click-drag\nRight drag: orbit\nF: reset view";
         }
     }

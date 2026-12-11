@@ -18167,7 +18167,7 @@ MonoBehaviour:
   assistantPanelEuler: {x: 0, y: 0, z: 0}
   assistantPanelScale: 0.00125
   wallSurfaceOffset: 0.07
-  previewXRUiInEditor: 1
+  previewXRUiInEditor: 0
   previewAssistantInEditor: 0
   moveSpeed: 1.6
   turnSpeed: 65

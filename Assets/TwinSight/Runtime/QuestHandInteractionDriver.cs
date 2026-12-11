@@ -28,6 +28,11 @@ namespace TwinSight
         Transform leftTipVisual;
         Transform rightTipVisual;
 
+        public bool IsHandTracked(bool left)
+        {
+            return hands != null && hands.running && (left ? hands.leftHand : hands.rightHand).isTracked;
+        }
+
         void Start()
         {
             SubsystemManager.GetSubsystems(handSubsystems);
@@ -102,7 +107,7 @@ namespace TwinSight
             }
             else if (!pinching && tracked && distance <= pinchStartDistance)
             {
-                active = FindNearest(point);
+                active = HandInteractionBridge.FindNearest(point, reachRadius, overlap, false);
                 pinching = true;
                 if (active) active.BeginHandInteraction(point);
             }
@@ -118,52 +123,17 @@ namespace TwinSight
             else { rightActive = active; rightPinching = pinching; }
         }
 
-        HandInteractionBridge FindNearest(Vector3 point)
-        {
-            int count = Physics.OverlapSphereNonAlloc(point, reachRadius, overlap, ~0, QueryTriggerInteraction.Collide);
-            HandInteractionBridge nearest = null;
-            float nearestDistance = float.MaxValue;
-            for (int i = 0; i < count; i++)
-            {
-                var bridge = overlap[i].GetComponentInParent<HandInteractionBridge>();
-                if (!bridge) continue;
-                if (bridge.target is PhysicalMachineButton || bridge.target is FaultTriggerButton) continue;
-                float distance = (overlap[i].ClosestPoint(point) - point).sqrMagnitude;
-                if (distance >= nearestDistance) continue;
-                nearestDistance = distance;
-                nearest = bridge;
-            }
-            return nearest;
-        }
-
         void UpdatePoke(XRHand hand, bool left)
         {
             Vector3 index = Vector3.zero;
             HandInteractionBridge previous = left ? leftPoke : rightPoke;
-            HandInteractionBridge current = JointWorld(hand, XRHandJointID.IndexTip, out index) ? FindPokeTarget(index) : null;
+            HandInteractionBridge current = JointWorld(hand, XRHandJointID.IndexTip, out index) ? HandInteractionBridge.FindNearest(index, pokeRadius, overlap, true) : null;
             if (current != previous)
             {
                 if (previous) previous.EndHandInteraction(index);
                 if (current) current.BeginHandInteraction(index);
             }
             if (left) leftPoke = current; else rightPoke = current;
-        }
-
-        HandInteractionBridge FindPokeTarget(Vector3 point)
-        {
-            int count = Physics.OverlapSphereNonAlloc(point, pokeRadius, overlap, ~0, QueryTriggerInteraction.Collide);
-            HandInteractionBridge nearest = null;
-            float nearestDistance = float.MaxValue;
-            for (int i = 0; i < count; i++)
-            {
-                var bridge = overlap[i].GetComponentInParent<HandInteractionBridge>();
-                if (!bridge || (!(bridge.target is PhysicalMachineButton) && !(bridge.target is FaultTriggerButton))) continue;
-                float distance = (overlap[i].ClosestPoint(point) - point).sqrMagnitude;
-                if (distance >= nearestDistance) continue;
-                nearestDistance = distance;
-                nearest = bridge;
-            }
-            return nearest;
         }
 
         bool JointWorld(XRHand hand, XRHandJointID id, out Vector3 world)

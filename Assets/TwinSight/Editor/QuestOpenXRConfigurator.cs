@@ -41,6 +41,13 @@ namespace TwinSight.Editor
             }
 
             var features = settings.GetFeatures();
+            // Features load as null while their package (for example, the Meta XR SDK) is missing.
+            // Saving in that state would erase their references from the settings asset.
+            if (Array.Exists(features, feature => !feature))
+            {
+                Debug.LogWarning("TwinSight: some Android OpenXR features are not loaded, so nothing was changed. Check that the Meta XR Core SDK is installed, restart Unity, then run TwinSight > Configure Quest OpenXR.");
+                return;
+            }
             bool hasMetaQuestSupport = Array.Exists(features, feature =>
                 (feature.GetType().FullName ?? feature.GetType().Name).Contains("MetaQuestFeature"));
             int enabled = 0;

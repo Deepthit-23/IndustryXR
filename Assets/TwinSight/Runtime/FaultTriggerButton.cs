@@ -16,6 +16,8 @@ namespace TwinSight
             if (!faults) faults = FindObjectOfType<MachineFaultController>();
         }
 
+        public override bool IsPokeButton => true;
+
         public override void PointerDown(MachineSimulation machine) { Activate(); }
         public override void HandBegin(MachineSimulation machine, Vector3 worldPoint) { Activate(); }
         void OnMouseDown() { Activate(); }

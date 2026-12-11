@@ -74,7 +74,7 @@ namespace TwinSight
             if (warningShown || Time.unscaledTime - startedAt < 3f) return;
             warningShown = true;
             if (voiceInput && voiceInput.assistant)
-                voiceInput.assistant.SetStatus("HANDS NOT TRACKED · ENABLE HAND TRACKING AND PUT CONTROLLERS DOWN");
+                voiceInput.assistant.SetStatus("HANDS NOT TRACKED · USE CONTROLLERS, OR PUT THEM DOWN TO USE HANDS");
         }
 
         void UpdateVisual(XRHand hand, HandVisual visual)

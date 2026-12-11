@@ -18,6 +18,8 @@ namespace TwinSight
             if (!boundMachine) boundMachine = FindObjectOfType<MachineSimulation>();
         }
 
+        public override bool IsPokeButton => true;
+
         public override void PointerDown(MachineSimulation machine) { Activate(machine); }
         public override void HandBegin(MachineSimulation machine, Vector3 worldPoint) { Activate(machine); }
 

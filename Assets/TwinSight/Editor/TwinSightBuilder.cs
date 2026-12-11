@@ -101,11 +101,11 @@ namespace TwinSight.Editor
                 machine.disc2Pivot = Pivot(model, "ANIM_Disc2", "Disc_2_Low", "Disc_2_Low");
                 faults.disc2Visual = machine.disc2Pivot;
                 faults.beltVisual = FindOptional(model, "Belt_Low");
-                machine.loadedMaterial = SheetProfile("MildSteel", "mild-steel", "Mild steel", 1.5f, .3f, .55f, 25f, 55f, 70f, 1f,
+                machine.loadedMaterial = SheetProfile("MildSteel", "mild-steel", "Mild steel", 1.5f, .3f, .55f, 25f, 55f, 70f, 1f, new Color(.47f, .62f, .7f),
                     "General simulation profile. Replace limits with the machine manufacturer's verified process data.");
-                SheetProfile("Aluminium", "aluminium", "Aluminium", 1.2f, .22f, .4f, 20f, 45f, 60f, 1.05f,
+                SheetProfile("Aluminium", "aluminium", "Aluminium", 1.2f, .22f, .4f, 20f, 45f, 60f, 1.05f, new Color(.82f, .85f, .88f),
                     "Lower simulated grip range; excessive pressure may mark the sheet.");
-                SheetProfile("StainlessSteel", "stainless-steel", "Stainless steel", 1.2f, .45f, .7f, 15f, 40f, 55f, .85f,
+                SheetProfile("StainlessSteel", "stainless-steel", "Stainless steel", 1.2f, .45f, .7f, 15f, 40f, 55f, .85f, new Color(.6f, .6f, .58f),
                     "Higher simulated grip and lower line-speed range.");
                 var materialCarrier = machine.coilPivot.gameObject.AddComponent<MaterialProfileCarrier>();
                 materialCarrier.profile = machine.loadedMaterial;
@@ -390,9 +390,9 @@ namespace TwinSight.Editor
                 var stateRegistry = host.AddComponent<MachineStateRegistry>();
                 stateRegistry.machine = machine;
                 stateRegistry.faults = faults;
-                var assistant = host.AddComponent<GroqAssistantController>();
+                var assistant = host.AddComponent<AgnesAssistantController>();
                 assistant.stateRegistry = stateRegistry;
-                assistant.proxyEndpoint = "https://twinsight-groq-proxy.vrsimsheet.workers.dev/assistant";
+                assistant.backupEndpoint = "https://twinsight-groq-proxy.vrsimsheet.workers.dev/assistant";
                 var assistantGesture = host.AddComponent<AssistantGestureBridge>();
                 assistantGesture.assistant = assistant;
                 experience.assistant = assistant;
@@ -457,7 +457,7 @@ namespace TwinSight.Editor
                 File.WriteAllText(Root + "/BuildReport.txt",
                     "Built " + DateTime.Now + "\nScene: " + ScenePath + "\nSelectable components: " + parts + "\nColliders: " + colliders +
                     "\nPhysical interactions: " + interactions + "\nModel bounds: " + bounds.size +
-                    "\nPASS: Quest XR origin, hand pinch bridges, voice capture, lever, grip wheel, combined start/stop, RPM knob, three fault triggers, cable reconnection, jammed-sheet alignment, direct belt reseating, Groq recovery state, drive animation, sheet output and motor audio configured.\n");
+                    "\nPASS: Quest XR origin, hand pinch bridges, voice capture, lever, grip wheel, combined start/stop, RPM knob, three fault triggers, cable reconnection, jammed-sheet alignment, direct belt reseating, AI recovery state, drive animation, sheet output and motor audio configured.\n");
                 File.WriteAllText(BuildVersionPath, BuildVersion);
                 Debug.Log("TwinSight sheet-straightener lab built successfully.");
             }
@@ -669,7 +669,7 @@ namespace TwinSight.Editor
             return material;
         }
         static SheetMaterialProfile SheetProfile(string assetName, string id, string displayName, float thicknessMm,
-            float gripMin, float gripMax, float rpmMin, float rpmMax, float maximumRpm, float feedScale, string notes)
+            float gripMin, float gripMax, float rpmMin, float rpmMax, float maximumRpm, float feedScale, Color sheetColor, string notes)
         {
             string path = Root + "/MaterialProfiles/" + assetName + ".asset";
             var profile = AssetDatabase.LoadAssetAtPath<SheetMaterialProfile>(path);
@@ -687,6 +687,7 @@ namespace TwinSight.Editor
             profile.recommendedRpmMax = rpmMax;
             profile.maximumRpm = maximumRpm;
             profile.feedScale = feedScale;
+            profile.sheetColor = sheetColor;
             profile.notes = notes;
             EditorUtility.SetDirty(profile);
             return profile;
@@ -721,7 +722,7 @@ namespace TwinSight.Editor
             rect.gameObject.AddComponent<Image>().color = new Color(.045f, .067f, .095f, .94f);
             return rect;
         }
-        static Canvas BuildUI(DesktopExperience e, GroqAssistantController assistant)
+        static Canvas BuildUI(DesktopExperience e, AgnesAssistantController assistant)
         {
             var canvasObject = new GameObject("Training UI", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             var canvas = canvasObject.GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -752,7 +753,7 @@ namespace TwinSight.Editor
             text.fontSize = 14; text.alignment = TextAnchor.MiddleCenter; text.color = new Color(.65f, .76f, .86f); text.raycastTarget = false;
 
             var aiPanel = Panel("AI Assistant", canvas.transform, new Vector2(0, 0), new Vector2(0, 0), new Vector2(24, 100), new Vector2(430, 330));
-            assistant.statusText = Label(aiPanel, "AI · WAITING FOR WORDS", 13, new Vector2(18, -16), new Vector2(394, 24), new Color(.45f, .78f, .95f));
+            assistant.statusText = Label(aiPanel, "AGNES AI · READY", 13, new Vector2(18, -16), new Vector2(394, 24), new Color(.45f, .78f, .95f));
             assistant.transcriptText = Label(aiPanel, "YOU\nPerform the assistant gesture and speak.", 14, new Vector2(18, -52), new Vector2(394, 65), new Color(.72f, .78f, .84f));
             assistant.responseText = Label(aiPanel, "ASSISTANT\nMachine state is ready. Configure the secure proxy URL, then type a test question below.", 14, new Vector2(18, -122), new Vector2(394, 110), new Color(.45f, .9f, .74f));
 

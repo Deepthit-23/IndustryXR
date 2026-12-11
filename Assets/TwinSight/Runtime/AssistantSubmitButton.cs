@@ -5,13 +5,13 @@ namespace TwinSight
 {
     public sealed class AssistantSubmitButton : MonoBehaviour
     {
-        public GroqAssistantController assistant;
+        public AgnesAssistantController assistant;
         Button button;
 
         void Awake()
         {
             button = GetComponent<Button>();
-            if (!assistant) assistant = FindObjectOfType<GroqAssistantController>();
+            if (!assistant) assistant = FindObjectOfType<AgnesAssistantController>();
             if (button) button.onClick.AddListener(Submit);
         }
 

@@ -10,6 +10,7 @@ Controls:
 - Press the single raised red START / STOP button to toggle the machine.
 - Drag the physical LINE SPEED / RPM knob to change requested motor speed.
 - The separate instructor panel exposes FAULT 1, FAULT 2, and FAULT 3.
+- Press the blue MATERIAL button below the RPM knob (or the M key) while stopped to load the next sheet material.
 - Click a machine component to highlight it and inspect its current status.
 - Hold the right mouse button and drag to orbit.
 - Use the mouse wheel to zoom.
@@ -32,9 +33,11 @@ Implemented in this stage:
 - Belt slip: the actual belt wobbles away from its seated pose and Disc 2 tilts left; grab the belt and place it back over the pulley grooves.
 - Each recovery uses a pulsing translucent socket/ghost. It changes from amber to green near the valid pose, then eases position and rotation into an exact snap.
 - Replacement-cable, jammed-sheet, drive-belt, lever, wheel, button, and RPM-knob interactions expose headset-independent hand-input bridges.
-- Groq assistant displays transcript/answer text, injects a structured live machine-state snapshot, and calls the secure `GroqProxy` endpoint. The Groq key is never stored in Unity or the Quest APK.
+- Agnes AI answers questions from a live machine-state snapshot, highlights the component it is describing, and gives coaching after each scored exercise. It is reached through `server/agnes-proxy`; set the deployed address in `Resources/AgnesSettings`. No API key is stored in Unity or the APK.
 - The desktop assistant panel includes a text field and ASK button for testing the same proxy path before headset speech input is connected.
+- Changing material releases the grip. Sheets made outside the material's recommended grip or RPM range are counted as out of spec.
+- Training score: each fault exercise is scored out of 100 for safe isolation, diagnosis, repair, verification, and time. The rules are in `Runtime/TrainingScore.cs`.
 - Selection colliders and inspection information for 347 components.
 - Desktop inspection/status UI; all start, stop, power, cabinet, and loading actions are performed on the 3D machine.
 
-The current process is an engineering prototype, not a manufacturer-certified training procedure. Fault scenarios, task scoring, and VR controller input are the next layers. Component identification is inferred from the model's Slovak names and geometry; it is not based on a manufacturer manual.
+The current process is an engineering prototype, not a manufacturer-certified training procedure. In VR, the controls respond to tracked hands or to Touch controllers (touch a control with the controller tip and hold the trigger or grip). Component identification is inferred from the model's Slovak names and geometry; it is not based on a manufacturer manual.

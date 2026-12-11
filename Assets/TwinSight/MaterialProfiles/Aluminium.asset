@@ -21,4 +21,5 @@ MonoBehaviour:
   recommendedRpmMax: 45
   maximumRpm: 60
   feedScale: 1.05
+  sheetColor: {r: 0.82, g: 0.85, b: 0.88, a: 1}
   notes: Lower simulated grip range; excessive pressure may mark the sheet.
