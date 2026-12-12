@@ -1,0 +1,32 @@
+apply plugin: 'com.android.library'
+
+dependencies {
+    implementation fileTree(dir: 'bin', include: ['*.jar'])
+    implementation fileTree(dir: 'libs', include: ['*.jar'])
+}
+
+android {
+    // Android Gradle Plugin 8+ requires every module to declare a namespace.
+    // This library only adds manifest permissions, so the name just has to be unique.
+    namespace 'com.twinsight.questlib'
+    compileSdk 34
+    buildToolsVersion "36.0.0"
+
+    defaultConfig {
+        minSdk 32
+        targetSdk 34
+    }
+
+    lint {
+        abortOnError false
+    }
+
+    sourceSets {
+        main {
+            manifest.srcFile 'AndroidManifest.xml'
+            res.srcDirs = ['res']
+            assets.srcDirs = ['assets']
+            jniLibs.srcDirs = ['libs']
+        }
+    }
+}

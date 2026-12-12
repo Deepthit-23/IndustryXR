@@ -12,7 +12,7 @@ namespace TwinSight.Editor
     [InitializeOnLoad]
     public static class QuestOpenXRConfigurator
     {
-        const string Stamp = "TwinSight.QuestOpenXR.v2";
+        const string Stamp = "TwinSight.QuestOpenXR.v3";
 
         static QuestOpenXRConfigurator()
         {
@@ -50,12 +50,18 @@ namespace TwinSight.Editor
             }
             bool hasMetaQuestSupport = Array.Exists(features, feature =>
                 (feature.GetType().FullName ?? feature.GetType().Name).Contains("MetaQuestFeature"));
+            // Meta's and Unity's hand tracking data sources both add to the hand tracker create chain,
+            // and OpenXR validation fails the build when both are on. Keep Meta's when it is installed.
+            bool hasMetaHandDataSource = Array.Exists(features, feature =>
+                feature.GetType().Name == "MetaHandTrackingDataSourceFeature");
             int enabled = 0;
             int disabled = 0;
             foreach (var feature in features)
             {
                 string type = feature.GetType().FullName ?? feature.GetType().Name;
-                if (hasMetaQuestSupport && type.Contains("OculusQuestFeature"))
+                bool conflictingHandDataSource = hasMetaHandDataSource &&
+                                                 feature.GetType().Name == "HandTrackingDataSourceFeature";
+                if ((hasMetaQuestSupport && type.Contains("OculusQuestFeature")) || conflictingHandDataSource)
                 {
                     if (feature.enabled)
                     {
