@@ -7,6 +7,10 @@ namespace TwinSight
         [Range(.5f, 1.5f)] public float speechRate = .95f;
         [Range(.5f, 1.5f)] public float pitch = 1f;
 
+        // True once Android reports that no text-to-speech engine could start. Quest headsets
+        // often ship without one, so answers are then shown as text only.
+        public bool Unavailable { get; private set; }
+
 #if UNITY_ANDROID && !UNITY_EDITOR
         AndroidJavaObject activity;
         AndroidJavaObject engine;
@@ -36,7 +40,18 @@ namespace TwinSight
         void OnInitialized(int status)
         {
             ready = status == 0 && engine != null;
-            if (!ready) return;
+            if (ready)
+            {
+                using (var engines = engine.Call<AndroidJavaObject>("getEngines"))
+                    ready = engines != null && engines.Call<int>("size") > 0;
+            }
+            if (!ready)
+            {
+                Unavailable = true;
+                queuedText = null;
+                Debug.LogWarning("TwinSight: this headset has no text-to-speech engine (init status " + status + "). Agnes answers are text only.");
+                return;
+            }
             engine.Call<int>("setSpeechRate", speechRate);
             engine.Call<int>("setPitch", pitch);
             if (!string.IsNullOrWhiteSpace(queuedText))
@@ -50,7 +65,7 @@ namespace TwinSight
         public void Speak(string text)
         {
             text = (text ?? "").Trim();
-            if (text.Length == 0) return;
+            if (text.Length == 0 || Unavailable) return;
             if (!ready || engine == null) { queuedText = text; return; }
             activity.Call("runOnUiThread", new AndroidJavaRunnable(() =>
                 engine.Call<int>("speak", text, 0, null, "twinsight-answer")));

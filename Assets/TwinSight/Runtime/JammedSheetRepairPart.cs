@@ -42,7 +42,7 @@ namespace TwinSight
         public override void PointerDown(MachineSimulation machine)
         {
             dragging = !snapping && faults && faults.SheetJammed;
-            if (dragging) machine.SetInteractionMessage("Jammed sheet selected. Drag it into the green alignment guide and release.");
+            if (dragging) machine.SetInteractionMessage("Sheet picked up. Drag it onto the green guide and let go.");
         }
 
         public override void PointerDrag(MachineSimulation machine, Vector2 screenDelta)
@@ -63,7 +63,7 @@ namespace TwinSight
         {
             dragging = faults && faults.SheetJammed;
             handOffset = transform.position - worldPoint;
-            if (dragging) machine.SetInteractionMessage("Move the jammed sheet into the green alignment guide.");
+            if (dragging) machine.SetInteractionMessage("Move the sheet onto the green guide.");
         }
 
         public override void HandMove(MachineSimulation machine, Vector3 worldPoint)
@@ -91,7 +91,7 @@ namespace TwinSight
             }
             if (!close)
             {
-                machine.SetInteractionMessage("Sheet is still skewed. Place it closer to the green alignment guide and release.");
+                machine.SetInteractionMessage("The sheet is still crooked. Put it closer to the green guide and let go.");
                 return;
             }
             if (!faults || !faults.CheckSafeForRepair()) return;

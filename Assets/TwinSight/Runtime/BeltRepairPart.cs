@@ -41,9 +41,9 @@ namespace TwinSight
         {
             IsBeingHandled = !snapping && faults && faults.BeltSlipping;
             if (IsBeingHandled)
-                machine.SetInteractionMessage("Drive belt grabbed. Move it back over the motor and driven pulleys, then release it.");
+                machine.SetInteractionMessage("Belt picked up. Move it back onto the two pulleys, then let go.");
             else
-                machine.SetInteractionMessage("The drive belt is seated normally and does not require repositioning.");
+                machine.SetInteractionMessage("The belt is fine and does not need moving.");
         }
 
         public override void PointerDrag(MachineSimulation machine, Vector2 screenDelta)
@@ -65,7 +65,7 @@ namespace TwinSight
             IsBeingHandled = faults && faults.BeltSlipping;
             handOffset = transform.position - worldPoint;
             if (IsBeingHandled)
-                machine.SetInteractionMessage("Drive belt grabbed by hand. Place it over both pulleys and release it.");
+                machine.SetInteractionMessage("Belt picked up. Put it over both pulleys and let go.");
         }
 
         public override void HandMove(MachineSimulation machine, Vector3 worldPoint)
@@ -95,7 +95,7 @@ namespace TwinSight
 
             if (!close)
             {
-                machine.SetInteractionMessage("Belt is not seated. Place it directly over the two pulley grooves and release it.");
+                machine.SetInteractionMessage("The belt isn't on yet. Put it right over the two pulley grooves and let go.");
                 return;
             }
             if (!faults || !faults.CheckSafeForRepair()) return;

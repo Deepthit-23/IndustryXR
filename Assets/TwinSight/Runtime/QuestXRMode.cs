@@ -138,6 +138,11 @@ namespace TwinSight
             var rect = trainingCanvas.GetComponent<RectTransform>();
             trainingCanvas.renderMode = RenderMode.WorldSpace;
             trainingCanvas.worldCamera = xrCamera;
+            // World-space text is rasterized at 1 pixel per unit by default and looks blurry when
+            // the 1600x900 canvas is stretched across the wall; draw it at 3x instead.
+            var scaler = trainingCanvas.GetComponent<CanvasScaler>();
+            if (!scaler) scaler = trainingCanvas.gameObject.AddComponent<CanvasScaler>();
+            scaler.dynamicPixelsPerUnit = 3f;
             if (!displayWall)
             {
                 var wallObject = GameObject.Find("Training Display Wall");

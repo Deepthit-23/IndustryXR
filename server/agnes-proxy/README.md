@@ -4,7 +4,7 @@ A small server that connects the Unity app to Agnes AI. The API key stays here a
 
 | Route | Purpose |
 | --- | --- |
-| `POST /assistant` | Answers a question using the live machine state. Agnes can call a tool to highlight a component. |
+| `POST /assistant` | Answers a question using the live machine state in one Agnes call. The first line of the reply names the part to point at (`PART: belt`), which Unity shows with a floating arrow. |
 | `POST /debrief` | Coaches the trainee after a scored exercise. |
 | `GET /health` | Shows whether the key is set. |
 

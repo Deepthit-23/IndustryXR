@@ -141,7 +141,7 @@ namespace TwinSight
             partAssembly.text = selected ? selected.assembly.ToUpperInvariant() : "PHYSICAL CONTROL WORKFLOW";
             partDescription.text = selected ? selected.description : "Set cabinet power, adjust material grip and line RPM, then operate the physical red START / STOP button.";
             partStatus.text = selected ? selected.LiveStatus(machine) : xrMode
-                ? "Fingertip: press · Pinch: grab / rotate\nController: touch + trigger\nX: open / send AI voice · Y: close AI"
+                ? "Fingertip: press · Pinch: grab or turn\nController: touch, then hold trigger\nX: talk to Agnes · Y: close Agnes"
                 : "Red button: start / stop\nRPM knob: click-drag\nRight drag: orbit\nF: reset view";
         }
     }

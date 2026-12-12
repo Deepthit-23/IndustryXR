@@ -45,14 +45,14 @@ namespace TwinSight
             get
             {
                 if (ActiveFault == FaultScenario.Fault1 && !cableRepaired)
-                    return "Stop the machine, isolate cabinet power with the yellow lever, grab the replacement control cable, and move its connector into the cabinet cable socket until it snaps in.";
+                    return "Stop the machine, switch the yellow power lever off, then pick up the replacement control cable and push its plug into the socket in the cabinet until it clicks in.";
                 if (SheetJammed)
-                    return "Press START / STOP to stop the drive, isolate cabinet power with the yellow lever, grab the skewed jammed sheet, drag it into the green alignment guide, and release it.";
+                    return "Press START / STOP to stop the machine, switch the yellow power lever off, then drag the crooked sheet onto the green guide and let go.";
                 if (ActiveFault == FaultScenario.Fault2)
-                    return "Run the machine to reproduce the feed problem. If material jams, stop and isolate power before touching the sheet.";
+                    return "Keep the machine running and watch the sheet. If it gets stuck, stop the machine and switch the power lever off before touching it.";
                 if (BeltSlipping)
-                    return "Press START / STOP to stop the drive, wait for 0 RPM, isolate cabinet power with the yellow lever, grab the loose drive belt, place it back over the motor and driven pulleys, and release it when aligned.";
-                return "No repair action is currently required.";
+                    return "Press START / STOP to stop the machine, wait until it stops moving, switch the yellow power lever off, then put the drive belt back onto the two pulleys and let go.";
+                return "Nothing needs fixing right now.";
             }
         }
 
@@ -60,11 +60,11 @@ namespace TwinSight
         {
             get
             {
-                if (ActiveFault == FaultScenario.Fault1 && !cableRepaired) return "Start command produces no drive response; cabinet control-circuit continuity is open.";
-                if (SheetJammed) return "Motor remains energized but roller motion and material feed have stopped under load. A skewed sheet is visible at the roller guide.";
-                if (BeltSlipping) return "Motor RPM is normal while driven-pulley and roller RPM are much lower than expected. The belt wobbles and the secondary disc is visibly misaligned.";
-                if (ActiveFault == FaultScenario.Fault2) return "Sheet feed has started; abnormal resistance has not yet reached the jam threshold.";
-                return "No active abnormal symptom.";
+                if (ActiveFault == FaultScenario.Fault1 && !cableRepaired) return "Pressing START does nothing, so the machine will not start. A control cable in the cabinet is unplugged.";
+                if (SheetJammed) return "The motor is still on, but the rollers and the sheet have stopped moving. A crooked sheet is stuck at the roller guide.";
+                if (BeltSlipping) return "The motor runs at normal speed, but the rollers turn much slower than they should. The belt wobbles and one pulley is tilted.";
+                if (ActiveFault == FaultScenario.Fault2) return "The sheet is feeding but starting to drag. It has not jammed yet.";
+                return "Nothing is going wrong right now.";
             }
         }
 
@@ -134,7 +134,7 @@ namespace TwinSight
             }
             beltRepair?.SetFaultActive(ActiveFault == FaultScenario.Fault3);
             if (ActiveFault == FaultScenario.Fault3) beltRepair?.ResetForFault();
-            if (machine) machine.SetInteractionMessage("Fault " + slot + " armed. Operate the machine, observe the symptom, then ask the assistant what physical action to perform.");
+            if (machine) machine.SetInteractionMessage("Fault " + slot + " started. Turn the machine on, press START and watch what goes wrong. Ask Agnes if you need help.");
             FaultTriggered?.Invoke((int)ActiveFault);
         }
 
@@ -147,7 +147,7 @@ namespace TwinSight
                 {
                     jamEngaged = true;
                     jammedSheetRepair?.ShowJammed(true);
-                    machine.SetInteractionMessage("Material has skewed and jammed. Stop the machine and isolate power before correcting the sheet.");
+                    machine.SetInteractionMessage("The sheet has jammed. Stop the machine and switch the power lever off before you touch it.");
                 }
             }
         }
@@ -178,7 +178,7 @@ namespace TwinSight
         public bool CheckSafeForRepair()
         {
             if (SafeForHands) return true;
-            if (machine) machine.SetInteractionMessage("Repair blocked: press START / STOP, wait for 0 RPM, then isolate cabinet power with the yellow lever.");
+            if (machine) machine.SetInteractionMessage("Not safe yet! Press START / STOP, wait until everything stops moving, then switch the yellow power lever off.");
             UnsafeRepairAttempted?.Invoke();
             return false;
         }
@@ -192,7 +192,7 @@ namespace TwinSight
             replacementCable?.GetComponent<CableRepairPart>()?.SetFaultActive(false);
             looseCable?.GetComponent<CableRepairPart>()?.SetFaultActive(false);
             ApplyCableVisuals();
-            if (machine) machine.SetInteractionMessage("Control cable snapped into the socket. Continuity is restored; re-energize and test the machine.");
+            if (machine) machine.SetInteractionMessage("Cable plugged in. Switch the power lever back on and press START to test it.");
             FaultRepaired?.Invoke();
             return true;
         }
@@ -203,7 +203,7 @@ namespace TwinSight
             jamEngaged = false;
             ActiveFault = FaultScenario.None;
             jammedSheetRepair?.ShowJammed(false);
-            if (machine) machine.SetInteractionMessage("Jammed sheet aligned and removed from the roller path. Re-energize and test the feed.");
+            if (machine) machine.SetInteractionMessage("Sheet cleared. Switch the power lever back on and press START to test it.");
             FaultRepaired?.Invoke();
             return true;
         }
@@ -213,7 +213,7 @@ namespace TwinSight
             if (!BeltSlipping || !CheckSafeForRepair()) return false;
             ActiveFault = FaultScenario.None;
             beltRepair?.SetFaultActive(false);
-            if (machine) machine.SetInteractionMessage("Drive belt seated on both pulleys. Re-energize and verify that driven-pulley RPM follows the motor.");
+            if (machine) machine.SetInteractionMessage("Belt is back on. Switch the power lever back on, press START and check the rollers run at full speed.");
             FaultRepaired?.Invoke();
             return true;
         }

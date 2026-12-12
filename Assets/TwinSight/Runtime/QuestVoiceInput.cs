@@ -6,6 +6,8 @@ using UnityEngine.InputSystem;
 
 namespace TwinSight
 {
+    // Uses the headset's own speech recognizer when it has one (live words, stops by itself when
+    // the trainee stops talking). Otherwise records a WAV and sends it to the backup /transcribe service.
     public sealed class QuestVoiceInput : MonoBehaviour
     {
         public AgnesAssistantController assistant;
@@ -14,10 +16,39 @@ namespace TwinSight
         AudioClip recording;
         bool recordingNow;
         bool waitingForPermission;
-        public bool IsRecording => recordingNow;
+        AndroidSpeechRecognizer recognizer;
+        bool useRecognizer;
+        public bool IsRecording => recordingNow || (recognizer != null && recognizer.IsListening);
+
+        void Start()
+        {
+            useRecognizer = AndroidSpeechRecognizer.IsAvailable;
+            if (!useRecognizer) return;
+            recognizer = new AndroidSpeechRecognizer();
+            recognizer.Ready += () => { if (assistant) { assistant.SetStatus("AI · LISTENING — JUST SPEAK"); assistant.ShowPartialWords(""); } };
+            recognizer.Partial += words => { if (assistant) assistant.ShowPartialWords(words); };
+            recognizer.Final += words =>
+            {
+                if (!assistant) return;
+                if (words.Length == 0) { assistant.SetStatus("AI · DIDN'T CATCH THAT — TRY AGAIN"); return; }
+                assistant.SubmitWords(words);
+            };
+            recognizer.Failed += (code, message) =>
+            {
+                if (AndroidSpeechRecognizer.MeansUnavailable(code))
+                {
+                    useRecognizer = false;
+                    message += " Using backup recognition: press again to talk.";
+                }
+                if (assistant) assistant.SetStatus("AI · " + message.ToUpperInvariant());
+            };
+        }
+
+        void OnDestroy() { recognizer?.Dispose(); }
 
         void Update()
         {
+            recognizer?.Pump();
             if (Keyboard.current != null && Keyboard.current.vKey.wasPressedThisFrame && !DesktopExperience.IsTyping) ToggleRecording();
             if (recordingNow && recording && Microphone.GetPosition(null) >= recording.samples - 128) StopAndSubmit();
         }
@@ -25,6 +56,7 @@ namespace TwinSight
         public void ToggleRecording()
         {
             if (waitingForPermission) return;
+            if (recognizer != null && recognizer.IsListening) { recognizer.Stop(); return; }
             if (recordingNow) StopAndSubmit();
             else StartCoroutine(BeginRecording());
         }
@@ -48,6 +80,12 @@ namespace TwinSight
 #else
             yield return null;
 #endif
+            if (useRecognizer && recognizer != null)
+            {
+                if (assistant) assistant.SetStatus("AI · STARTING MICROPHONE");
+                recognizer.Start();
+                yield break;
+            }
             if (Microphone.devices.Length == 0)
             {
                 if (assistant) assistant.SetStatus("AI · NO MICROPHONE FOUND");
@@ -60,6 +98,12 @@ namespace TwinSight
 
         public void CancelRecording()
         {
+            if (recognizer != null && recognizer.IsListening)
+            {
+                recognizer.Cancel();
+                if (assistant) assistant.SetStatus("AI · CLOSED");
+                return;
+            }
             if (!recordingNow) return;
             Microphone.End(null);
             recordingNow = false;

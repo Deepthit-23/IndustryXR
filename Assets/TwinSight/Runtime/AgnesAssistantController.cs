@@ -93,6 +93,12 @@ namespace TwinSight
             StartCoroutine(RequestAnswer(words));
         }
 
+        // Live words from the headset's speech recognizer while the trainee is still talking.
+        public void ShowPartialWords(string words)
+        {
+            if (transcriptText) transcriptText.text = "YOU\n" + ((words ?? "").Trim().Length > 0 ? words.Trim() + " …" : "Listening…");
+        }
+
         public void SubmitAudioWav(byte[] wavBytes)
         {
             if (wavBytes == null || wavBytes.Length == 0)
@@ -175,7 +181,14 @@ namespace TwinSight
                 request.timeout = requestTimeoutSeconds;
                 request.SetRequestHeader("Content-Type", "application/json");
                 SetStatus(busyStatus);
-                yield return request.SendWebRequest();
+                if (responseText) responseText.text = Speaker + "Checking the machine…";
+                float started = Time.realtimeSinceStartup;
+                var operation = request.SendWebRequest();
+                while (!operation.isDone)
+                {
+                    SetStatus(busyStatus + "  " + Mathf.FloorToInt(Time.realtimeSinceStartup - started) + "s");
+                    yield return null;
+                }
 
                 var parsed = Parse<ProxyResponse>(request.downloadHandler.text);
                 if (request.result != UnityWebRequest.Result.Success)
@@ -186,35 +199,22 @@ namespace TwinSight
 
                 string answer = ToPlainText(parsed != null && !string.IsNullOrWhiteSpace(parsed.answer)
                     ? parsed.answer : "The proxy returned no answer.");
-                SetResult("AI · READY", answer);
+                SetResult(speechOutput && speechOutput.Unavailable ? "AI · READY · NO VOICE ON THIS HEADSET" : "AI · READY", answer);
                 if (speechOutput) speechOutput.Speak(answer);
-                var part = FindComponentPart(parsed != null ? parsed.highlight : null);
-                if (part && experience) experience.Select(part);
+                PointAt(parsed != null ? parsed.highlight : null);
             }
         }
 
-        // Component ids must match COMPONENTS in server/agnes-proxy/src/index.js.
-        SelectablePart FindComponentPart(string component)
+        // Shows a floating arrow over the part Agnes named and selects it in the inspector.
+        void PointAt(string component)
         {
             var machine = stateRegistry ? stateRegistry.machine : null;
-            if (!machine || string.IsNullOrEmpty(component)) return null;
-            var faults = machine.faults;
-            Component target = null;
-            switch (component)
-            {
-                case "motor": target = machine.motorPivot; break;
-                case "rollers": target = machine.rollerPivots != null && machine.rollerPivots.Length > 0 ? machine.rollerPivots[0] : null; break;
-                case "belt": target = faults ? faults.beltVisual : null; break;
-                case "cable": target = !faults ? null : faults.CableConnected ? faults.connectedCable : faults.replacementCable; break;
-                case "grip_handwheel": target = machine.handwheelPivot; break;
-                case "rpm_knob": target = FindAnyObjectByType<RpmControlKnob>(); break;
-                case "power_lever": target = FindAnyObjectByType<PowerLever>(); break;
-                case "start_stop_button": target = FindAnyObjectByType<PhysicalMachineButton>(); break;
-                case "material_selector": target = FindAnyObjectByType<MaterialSelector>(); break;
-            }
-            if (!target) return null;
+            Transform target = AgnesPointer.FindPart(component, machine);
+            if (!target) return;
+            AgnesPointer.Instance.PointAt(target, "AGNES: " + AgnesPointer.PartLabel(component));
             var part = target.GetComponentInChildren<SelectablePart>();
-            return part ? part : target.GetComponentInParent<SelectablePart>();
+            if (!part) part = target.GetComponentInParent<SelectablePart>();
+            if (part && experience) experience.Select(part);
         }
 
         // Gateways can return HTML error pages, which JsonUtility rejects with an exception.

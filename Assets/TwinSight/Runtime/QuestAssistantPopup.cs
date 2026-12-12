@@ -39,6 +39,7 @@ namespace TwinSight
             popupCanvas.renderMode = RenderMode.WorldSpace;
             popupCanvas.worldCamera = xrCamera;
             popupCanvas.sortingOrder = 200;
+            popup.GetComponent<CanvasScaler>().dynamicPixelsPerUnit = 3f;
 
             assistantPanel.SetParent(popupRoot, false);
             assistantPanel.anchorMin = assistantPanel.anchorMax = new Vector2(.5f, .5f);

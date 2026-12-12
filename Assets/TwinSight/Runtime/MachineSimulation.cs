@@ -87,23 +87,23 @@ namespace TwinSight
 
         public void StartMachine()
         {
-            if (!MainPowerOn) { LastAction = "Start rejected: switch the cabinet power lever ON first."; return; }
+            if (!MainPowerOn) { LastAction = "Can't start: switch the yellow power lever in the cabinet ON first."; return; }
             float requiredGrip = loadedMaterial ? loadedMaterial.recommendedGripMin : .18f;
-            if (GripSetting01 < requiredGrip) { LastAction = "Start rejected: increase loading grip for the installed material."; return; }
+            if (GripSetting01 < requiredGrip) { LastAction = "Can't start: turn the yellow grip wheel to hold the sheet tighter."; return; }
             if (faults && faults.BlocksStart)
             {
-                LastAction = "Start command received, but the drive did not energize. Diagnose the control circuit.";
+                LastAction = "You pressed START but nothing happened. Something is stopping the machine from starting.";
                 StartBlockedByFault?.Invoke();
                 return;
             }
             RunRequested = true;
-            LastAction = "START / STOP pressed. Motor, belt, rollers and sheet feed are accelerating.";
+            LastAction = "Machine started. The motor, belt and rollers are speeding up.";
         }
 
         public void StopMachine()
         {
             RunRequested = false;
-            LastAction = "START / STOP pressed. Sheet feed stopped and the drive is slowing to rest.";
+            LastAction = "Machine stopping. Wait until everything stops moving.";
         }
 
         public void ToggleMachine() { if (RunRequested || CurrentRpm > 1f) StopMachine(); else StartMachine(); }
@@ -125,8 +125,8 @@ namespace TwinSight
         public bool TryChangeMaterial(SheetMaterialProfile profile)
         {
             if (!profile) return false;
-            if (RunRequested || CurrentRpm > 1f) { LastAction = "Material change rejected: stop the machine and wait for 0 RPM."; return false; }
-            if (faults && faults.SheetJammed) { LastAction = "Material change rejected: clear the jammed sheet first."; return false; }
+            if (RunRequested || CurrentRpm > 1f) { LastAction = "Can't change material: stop the machine and wait until it stops moving."; return false; }
+            if (faults && faults.SheetJammed) { LastAction = "Can't change material: clear the jammed sheet first."; return false; }
             GripSetting01 = 0f;
             outputLength = 0f;
             SetLoadedMaterial(profile);

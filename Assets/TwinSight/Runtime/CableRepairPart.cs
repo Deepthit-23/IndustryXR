@@ -79,7 +79,7 @@ namespace TwinSight
             moved = false;
             dragging = !snapping && faults && faults.ActiveFault == MachineFaultController.FaultScenario.Fault1;
             if (dragging && snapZone) snapZone.candidate = transform;
-            if (dragging) machine.SetInteractionMessage("Replacement cable selected. Move its connector to the cabinet socket.");
+            if (dragging) machine.SetInteractionMessage("Cable picked up. Move its plug to the socket in the cabinet.");
         }
 
         public override void PointerDrag(MachineSimulation machine, Vector2 screenDelta)
@@ -98,7 +98,7 @@ namespace TwinSight
             dragging = faults && faults.ActiveFault == MachineFaultController.FaultScenario.Fault1;
             handOffset = transform.position - worldPoint;
             if (dragging && snapZone) snapZone.candidate = transform;
-            if (dragging) machine.SetInteractionMessage("Replacement cable grabbed by hand. Move its connector into the cabinet socket.");
+            if (dragging) machine.SetInteractionMessage("Cable picked up. Push its plug into the socket in the cabinet.");
         }
         public override void HandMove(MachineSimulation machine, Vector3 worldPoint)
         {
@@ -125,7 +125,7 @@ namespace TwinSight
                 if (!faults || !faults.CheckSafeForRepair()) return;
                 StartCoroutine(SnapIntoSocket());
             }
-            else machine.SetInteractionMessage("Cable not connected. Align the connector with the correct cabinet socket.");
+            else machine.SetInteractionMessage("Not plugged in yet. Line the plug up with the socket in the cabinet.");
         }
 
         float DistanceToSocket()

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker from "../src/index.js";
+import worker, { splitPart } from "../src/index.js";
 
 const env = { AGNES_API_KEY: "test-key" };
 let ip = 0;
@@ -17,32 +17,34 @@ function mockAgnes(...replies) {
   };
   return sent;
 }
-const tool = (component) => ({ id: "c1", type: "function", function: { name: "highlight_component", arguments: JSON.stringify({ component }) } });
-
-test("answers directly and sends state, model, tool and key", async () => {
-  const sent = mockAgnes({ content: "Stop the drive." });
+test("answers in one call and sends state, model and key", async () => {
+  const sent = mockAgnes({ content: "PART: none\nStop the machine." });
   const response = await post("/assistant", { question: "What now?", machineState: '{"state":"READY"}' });
-  assert.deepEqual(await response.json(), { answer: "Stop the drive.", highlight: "" });
+  assert.deepEqual(await response.json(), { answer: "Stop the machine.", highlight: "" });
+  assert.equal(sent.length, 1);
   assert.equal(sent[0].url, "https://apihub.agnes-ai.com/v1/chat/completions");
   assert.equal(sent[0].auth, "Bearer test-key");
   assert.equal(sent[0].body.model, "agnes-2.5-flash");
-  assert.equal(sent[0].body.tools.length, 1);
+  assert.equal(sent[0].body.tools, undefined);
   assert.match(sent[0].body.messages[1].content, /"state":"READY"/);
 });
 
-test("tool-only reply makes a second call and returns the highlight", async () => {
-  const sent = mockAgnes({ content: null, tool_calls: [tool("belt")] }, { content: "The belt is slipping." });
-  assert.deepEqual(await (await post("/assistant", { question: "Why slow?" })).json(), { answer: "The belt is slipping.", highlight: "belt" });
-  assert.equal(sent[1].body.messages.at(-1).role, "tool");
-  assert.equal(sent[1].body.messages.at(-1).tool_call_id, "c1");
+test("the PART line becomes the highlight and is removed from the answer", async () => {
+  mockAgnes({ content: "<think>belt?</think>PART: belt\nThe belt is slipping. Stop the machine first." });
+  assert.deepEqual(await (await post("/assistant", { question: "Why slow?" })).json(),
+    { answer: "The belt is slipping. Stop the machine first.", highlight: "belt" });
 });
 
-test("text plus tool needs one call; unknown components are dropped", async () => {
-  let sent = mockAgnes({ content: "Use this.", tool_calls: [tool("power_lever")] });
-  assert.equal((await (await post("/assistant", { question: "q" })).json()).highlight, "power_lever");
-  assert.equal(sent.length, 1);
-  mockAgnes({ content: "Hm.", tool_calls: [tool("reactor")] });
-  assert.equal((await (await post("/assistant", { question: "q" })).json()).highlight, "");
+test("splitPart drops unknown parts and tolerates a missing PART line", () => {
+  assert.deepEqual(splitPart("PART: reactor\nHm."), { highlight: "", answer: "Hm." });
+  assert.deepEqual(splitPart("part: Power_Lever\r\nPull it down."), { highlight: "power_lever", answer: "Pull it down." });
+  assert.deepEqual(splitPart("Just an answer."), { highlight: "", answer: "Just an answer." });
+  assert.deepEqual(splitPart("PART: cable"), { highlight: "cable", answer: "" });
+});
+
+test("a reply with only a PART line is an error", async () => {
+  mockAgnes({ content: "PART: motor" });
+  assert.equal((await post("/assistant", { question: "q" })).status, 502);
 });
 
 test("debrief sends the report and hides reasoning", async () => {
@@ -73,10 +75,10 @@ test("limits one address to 15 requests a minute", async () => {
 test("Vercel entry point serves the /api routes", async () => {
   const { GET, POST } = await import("../api/[route].js");
   process.env.AGNES_API_KEY = "test-key";
-  mockAgnes({ content: "Turn the power lever." });
+  mockAgnes({ content: "PART: power_lever\nTurn the power lever." });
   assert.equal((await (await GET(new Request("https://proxy/api/health"))).json()).keyConfigured, true);
   const response = await POST(new Request("https://proxy/api/assistant", { method: "POST", headers: { "x-real-ip": "8.8.8.8" }, body: '{"question":"q"}' }));
-  assert.deepEqual(await response.json(), { answer: "Turn the power lever.", highlight: "" });
+  assert.deepEqual(await response.json(), { answer: "Turn the power lever.", highlight: "power_lever" });
 });
 
 test("a firewall block is reported as a hosting problem", async () => {
